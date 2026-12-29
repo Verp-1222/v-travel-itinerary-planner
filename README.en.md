@@ -1,5 +1,8 @@
 # Travel itinerary planner
 
+**[V · Verp Skills](https://github.com/Verp-1222/v-travel-itinerary-planner)**  
+Created by Verp · *Turn Experience into Intelligence.*
+
 [中文](README.md) · [English](README.en.md)
 
 Travel itinerary planner — Collect dates, budget, origin and preferences with the brief board; compare routes and transport and flag unverified fares and hours; confirm the plan before exporting editable daily schedules with map links

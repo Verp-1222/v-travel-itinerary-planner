@@ -1,5 +1,8 @@
 # 旅行行程规划师
 
+**[V · Verp Skills](https://github.com/Verp-1222/v-travel-itinerary-planner)**  
+作者 Verp · *Turn Experience into Intelligence.*
+
 [中文](README.md) · [English](README.en.md)
 
 旅行行程规划师 — 用需求看板收集日期、预算、出发地及偏好；比较交通和路线，标明待核实的票价与开放时间；确认后按天交付含地图链接的可编辑行程
