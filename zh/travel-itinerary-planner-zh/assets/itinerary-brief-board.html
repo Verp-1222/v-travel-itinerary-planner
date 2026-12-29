@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>旅游行程规划 · 需求看板</title>
+
+<!-- PWA 添加到桌面图标支持 -->
+<meta name="theme-color" content="#667eea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="旅游看板">
+<meta name="application-name" content="旅游看板">
+<!-- 简易图标：emoji转base64 PNG（180x180） -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23667eea'/%3E%3Ctext x='90' y='120' font-size='80' text-anchor='middle'%3E🧳%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23667eea'/%3E%3Ctext x='90' y='120' font-size='80' text-anchor='middle'%3E🧳%3C/text%3E%3C/svg%3E">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { touch-action: manipulation; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f5f7fa;
+  color: #333;
+  line-height: 1.5;
+  padding: 12px 12px 100px;
+}
+.container { max-width: 800px; margin: 0 auto; }
+
+.header {
+  text-align: center;
+  margin-bottom: 12px;
+  padding: 16px 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 14px;
+  color: white;
+}
+.header h1 { font-size: 18px; margin-bottom: 4px; }
+.header p { opacity: 0.9; font-size: 12px; }
+
+.progress {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 8px 4px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.step { flex: 1; text-align: center; }
+.step-dot {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  color: #999;
+  display: inline-block;
+  line-height: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.step.active .step-dot { background: #667eea; color: white; }
+.step-label { font-size: 10px; color: #888; }
+.step.active .step-label { color: #667eea; font-weight: 600; }
+
+.card {
+  background: white;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  min-height: 48px;
+}
+.card-title { font-size: 15px; font-weight: 600; }
+.card-arrow {
+  font-size: 12px;
+  color: #999;
+  transition: transform 0.2s;
+}
+.card.collapsed .card-arrow { transform: rotate(-90deg); }
+.card-body { padding: 0 16px 16px; }
+.card.collapsed .card-body { display: none; }
+
+.option-group { margin-bottom: 4px; }
+.option-btn {
+  display: inline-block;
+  padding: 10px 14px;
+  margin: 0 6px 8px 0;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 20px;
+  background: white;
+  font-size: 14px;
+  color: #555;
+  min-height: 42px;
+  line-height: 20px;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.option-btn.on { background: #667eea; border-color: #667eea; color: white; }
+.option-btn.off { opacity: 0.35; }
+
+.text-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 15px;
+  margin-top: 8px;
+  outline: none;
+  -webkit-appearance: none;
+  min-height: 44px;
+}
+textarea.text-input { resize: vertical; min-height: 80px; }
+
+.actions { margin-top: 12px; }
+.btn-primary, .btn-secondary {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 52px;
+  margin-bottom: 8px;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+.btn-secondary {
+  background: white;
+  border: 1.5px solid #e0e0e0;
+  color: #666;
+}
+
+.result-box {
+  margin-top: 12px;
+  padding: 14px;
+  background: #f8f9ff;
+  border-radius: 10px;
+  border-left: 4px solid #667eea;
+  display: none;
+}
+.result-box.show { display: block; }
+.result-box h4 { margin-bottom: 8px; font-size: 14px; }
+.result-text {
+  background: white;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  line-height: 1.8;
+  color: #444;
+  word-break: break-all;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.copy-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  background: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+.copy-hint { font-size: 12px; color: #888; margin-top: 6px; text-align: center; }
+
+.share-section {
+  margin-top: 12px;
+  padding: 14px;
+  background: #fffbe6;
+  border-radius: 10px;
+  border: 1px dashed #ffe58f;
+}
+.share-section label { font-size: 13px; font-weight: 600; color: #ad6800; display: block; margin-bottom: 8px; }
+.share-input-row input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ffe58f;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 8px;
+  min-height: 44px;
+}
+.share-btn {
+  width: 100%;
+  padding: 12px;
+  background: #faad14;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.saved-url {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #ad6800;
+  display: none;
+  word-break: break-all;
+}
+.saved-url.show { display: block; }
+.saved-url a { color: #d48806; }
+
+.section-label {
+  font-size: 12px;
+  color: #999;
+  margin: 12px 0 6px;
+}
+.section-label:first-child { margin-top: 0; }
+.section-hint { font-size: 11px; color: #ccc; }
+
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.8);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 24px;
+  font-size: 14px;
+  z-index: 999;
+  display: none;
+  max-width: 90%;
+  text-align: center;
+}
+.toast.show { display: block; }
+
+.saved-tip {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(76,175,80,0.9);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  z-index: 999;
+  display: none;
+}
+.saved-tip.show { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>🧳 旅游行程规划 · 需求看板</h1>
+    <p>点选需求 → 生成摘要 → 复制发给AI</p>
+  </div>
+
+  <div class="progress">
+    <div class="step active"><div class="step-dot">1</div><div class="step-label">需求</div></div>
+    <div class="step"><div class="step-dot">2</div><div class="step-label">目的地</div></div>
+    <div class="step"><div class="step-dot">3</div><div class="step-label">交通</div></div>
+    <div class="step"><div class="step-dot">4</div><div class="step-label">路线</div></div>
+    <div class="step"><div class="step-dot">5</div><div class="step-label">文档</div></div>
+  </div>
+
+  <!-- 基本信息卡片（可折叠） -->
+  <div class="card" id="card1">
+    <div class="card-header" onclick="toggleCard('card1')">
+      <span class="card-title">📋 出行基本信息</span>
+      <span class="card-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="section-label">出行时间 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_time">
+        <button type="button" class="option-btn" onclick="toggle(this,'time',2)">国庆假期</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'time',2)">春节假期</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'time',2)">五一假期</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'time',2)">周末双休</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'time',2)">年假错峰</button>
+      </div>
+
+      <div class="section-label">出行天数 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_days">
+        <button type="button" class="option-btn" onclick="toggle(this,'days',2)">2-3天</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'days',2)">4-5天</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'days',2)">6-7天</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'days',2)">8天以上</button>
+      </div>
+
+      <div class="section-label">出行人数 <span class="section-hint">单选</span></div>
+      <div class="option-group" id="g_people">
+        <button type="button" class="option-btn" onclick="toggle(this,'people',1)">1人独行</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'people',1)">2人</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'people',1)">3-4人家庭</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'people',1)">5人以上</button>
+      </div>
+
+      <div class="section-label">出发城市 <span class="section-hint">单选</span></div>
+      <div class="option-group" id="g_city">
+        <button type="button" class="option-btn" onclick="toggle(this,'city',1)">深圳</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'city',1)">广州</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'city',1)">北京</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'city',1)">上海</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'city',1)">杭州</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'city',1)">成都</button>
+      </div>
+      <input type="text" class="text-input" id="customCity" placeholder="其他出发城市（手动输入）" oninput="saveState()">
+    </div>
+  </div>
+
+  <!-- 旅行偏好卡片（可折叠） -->
+  <div class="card collapsed" id="card2">
+    <div class="card-header" onclick="toggleCard('card2')">
+      <span class="card-title">🎯 旅行偏好</span>
+      <span class="card-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="section-label">旅行节奏 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_pace">
+        <button type="button" class="option-btn" onclick="toggle(this,'pace',2)">悠闲躺平</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'pace',2)">正常节奏</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'pace',2)">特种兵打卡</button>
+      </div>
+
+      <div class="section-label">目的地类型 <span class="section-hint">多选≤3</span></div>
+      <div class="option-group" id="g_type">
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">看海/海岛</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">山水田园</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">城市吃逛</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">文化古镇</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">沙漠草原</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">森林徒步</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'type',3)">温泉度假</button>
+      </div>
+
+      <div class="section-label">人流偏好 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_crowd">
+        <button type="button" class="option-btn" onclick="toggle(this,'crowd',2)">人少小众</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'crowd',2)">热门经典</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'crowd',2)">都行不挑</button>
+      </div>
+
+      <div class="section-label">境内外 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_region">
+        <button type="button" class="option-btn" onclick="toggle(this,'region',2)">国内</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'region',2)">国外</button>
+      </div>
+
+      <div class="section-label">签证要求 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_visa">
+        <button type="button" class="option-btn" onclick="toggle(this,'visa',2)">必须免签</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'visa',2)">电子签可接受</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'visa',2)">签证都可以</button>
+      </div>
+
+      <div class="section-label">预算档位 <span class="section-hint">多选≤2</span></div>
+      <div class="option-group" id="g_budget">
+        <button type="button" class="option-btn" onclick="toggle(this,'budget',2)">经济型</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'budget',2)">舒适型</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'budget',2)">轻奢型</button>
+        <button type="button" class="option-btn" onclick="toggle(this,'budget',2)">不限预算</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 特殊需求卡片（可折叠） -->
+  <div class="card collapsed" id="card3">
+    <div class="card-header" onclick="toggleCard('card3')">
+      <span class="card-title">📝 其他特殊需求</span>
+      <span class="card-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <textarea class="text-input" id="customNeeds" rows="3" placeholder="带老人小孩 / 不去北方 / 要潜水 / 宠物友好 / 自驾游 等..." oninput="saveState()"></textarea>
+    </div>
+  </div>
+
+  <!-- 操作区 -->
+  <div class="actions">
+    <button type="button" class="btn-primary" onclick="gen()">✨ 生成需求摘要</button>
+    <button type="button" class="btn-secondary" onclick="reset()">🔄 重置全部</button>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="result-box" id="resultBox">
+    <h4>📋 需求摘要</h4>
+    <div class="result-text" id="resultText"></div>
+    <button type="button" class="copy-btn" onclick="copyResult()">📋 一键复制摘要</button>
+    <div class="copy-hint">复制后粘贴到AI对话框即可</div>
+  </div>
+
+  <!-- 分享链接区 -->
+  <div class="share-section">
+    <label>🔗 分享链接（可选）</label>
+    <input type="text" id="shareUrl" placeholder="粘贴你的分享网址" oninput="saveShare()">
+    <button type="button" class="share-btn" onclick="saveShare()">保存链接</button>
+    <div class="saved-url" id="savedUrl">
+      ✅ 已保存：<a id="savedUrlLink" href="#" target="_blank"></a>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="saved-tip" id="savedTip">✅ 已自动保存</div>
+
+<script>
+function $(id) { return document.getElementById(id); }
+function showToast(msg) {
+  var t = $('toast');
+  t.innerHTML = msg;
+  t.className = 'toast show';
+  setTimeout(function(){ t.className = 'toast'; }, 2000);
+}
+function showSavedTip() {
+  var t = $('savedTip');
+  t.className = 'saved-tip show';
+  setTimeout(function(){ t.className = 'saved-tip'; }, 1500);
+}
+
+// 折叠卡片
+function toggleCard(id) {
+  var c = $(id);
+  c.className = c.className.indexOf('collapsed') >= 0
+    ? c.className.replace(' collapsed', '')
+    : c.className + ' collapsed';
+}
+
+// 按钮切换
+function toggle(btn, groupName, maxNum) {
+  var group = $('g_' + groupName);
+  var btns = group.getElementsByTagName('button');
+  var isOn = btn.className.indexOf('on') >= 0;
+
+  if (maxNum === 1) {
+    for (var i = 0; i < btns.length; i++) btns[i].className = 'option-btn';
+    if (!isOn) btn.className = 'option-btn on';
+  } else {
+    if (isOn) {
+      btn.className = 'option-btn';
+    } else {
+      var count = 0;
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i].className.indexOf('on') >= 0) count++;
+      }
+      if (count >= maxNum) { showToast('最多选' + maxNum + '个'); return; }
+      btn.className = 'option-btn on';
+    }
+  }
+  refreshDisabled(group, maxNum);
+  saveState();
+}
+
+function refreshDisabled(group, maxNum) {
+  var btns = group.getElementsByTagName('button');
+  var count = 0;
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].className.indexOf('on') >= 0) count++;
+  }
+  if (maxNum <= 1) return;
+  for (var i = 0; i < btns.length; i++) {
+    var isOn = btns[i].className.indexOf('on') >= 0;
+    if (!isOn && count >= maxNum) btns[i].className = 'option-btn off';
+    else if (!isOn) btns[i].className = 'option-btn';
+  }
+}
+
+function getVals(groupName) {
+  var group = $('g_' + groupName);
+  var btns = group.getElementsByTagName('button');
+  var arr = [];
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].className.indexOf('on') >= 0) arr.push(btns[i].innerHTML);
+  }
+  return arr;
+}
+function fmt(arr) { return arr.length ? arr.join(' / ') : '待定'; }
+
+// 生成摘要
+function gen() {
+  var time = getVals('time');
+  var days = getVals('days');
+  var people = getVals('people');
+  var city = getVals('city');
+  var customCity = $('customCity').value.replace(/^\s+|\s+$/g, '');
+  var pace = getVals('pace');
+  var type = getVals('type');
+  var crowd = getVals('crowd');
+  var region = getVals('region');
+  var visa = getVals('visa');
+  var budget = getVals('budget');
+  var customNeeds = $('customNeeds').value.replace(/^\s+|\s+$/g, '');
+
+  var finalCity = customCity || (city.length ? city.join('、') : '待定');
+
+  var s = '【旅游行程规划需求】\n';
+  s += '出行时间：' + fmt(time) + '\n';
+  s += '出行天数：' + fmt(days) + '\n';
+  s += '出行人数：' + fmt(people) + '\n';
+  s += '出发城市：' + finalCity + '\n';
+  s += '旅行节奏：' + fmt(pace) + '\n';
+  s += '目的地类型：' + (type.length ? type.join(' / ') : '不限') + '\n';
+  s += '人流偏好：' + fmt(crowd) + '\n';
+  s += '境内外：' + fmt(region) + '\n';
+  s += '签证要求：' + fmt(visa) + '\n';
+  s += '预算档位：' + fmt(budget) + '\n';
+  if (customNeeds) s += '其他需求：' + customNeeds + '\n';
+
+  var savedUrl = '';
+  try { savedUrl = localStorage.getItem('itineraryShareUrl') || ''; } catch(e) {}
+  if (savedUrl) s += '\n参考资料链接：' + savedUrl + '\n';
+  s += '\n请根据以上需求开始旅游行程规划。';
+
+  $('resultText').innerText = s;
+  $('resultBox').className = 'result-box show';
+  showToast('✅ 摘要已生成，点下方按钮复制');
+  // 滚动到结果区
+  setTimeout(function() {
+    var box = $('resultBox');
+    var rect = box.getBoundingClientRect();
+    var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    window.scrollTo(0, scrollTop + rect.top - 10);
+  }, 100);
+}
+
+// 一键复制
+function copyResult() {
+  var text = $('resultText').innerText;
+  // 优先用现代API
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast('✅ 已复制，去粘贴给AI吧');
+    }).catch(function() {
+      fallbackCopy(text);
+    });
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('✅ 已复制，去粘贴给AI吧');
+  } catch(e) {
+    showToast('❌ 复制失败，请长按文本手动复制');
+  }
+  document.body.removeChild(ta);
+}
+
+// 重置
+function reset() {
+  var groups = document.getElementsByClassName('option-group');
+  for (var g = 0; g < groups.length; g++) {
+    var btns = groups[g].getElementsByTagName('button');
+    for (var i = 0; i < btns.length; i++) btns[i].className = 'option-btn';
+    // 重置后刷新每个组的禁用状态，确保所有按钮都可点
+    var gName = groups[g].id.replace('g_', '');
+    var maxNum = 99;
+    if (gName === 'time' || gName === 'days' || gName === 'pace' || gName === 'crowd' || gName === 'region' || gName === 'visa' || gName === 'budget') maxNum = 2;
+    if (gName === 'type') maxNum = 3;
+    if (gName === 'people' || gName === 'city') maxNum = 1;
+    refreshDisabled(groups[g], maxNum);
+  }
+  $('customCity').value = '';
+  $('customNeeds').value = '';
+  $('resultBox').className = 'result-box';
+  try { localStorage.removeItem('boardState'); } catch(e) {}
+  window.scrollTo(0, 0);
+  showToast('已重置，所有选项已清空');
+}
+
+// 保存状态到localStorage
+function saveState() {
+  try {
+    var state = {};
+    var groups = document.getElementsByClassName('option-group');
+    for (var g = 0; g < groups.length; g++) {
+      var id = groups[g].id.replace('g_', '');
+      var btns = groups[g].getElementsByTagName('button');
+      var arr = [];
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i].className.indexOf('on') >= 0) arr.push(btns[i].innerHTML);
+      }
+      state[id] = arr;
+    }
+    state.customCity = $('customCity').value;
+    state.customNeeds = $('customNeeds').value;
+    localStorage.setItem('boardState', JSON.stringify(state));
+  } catch(e) {}
+}
+
+// 恢复状态（已禁用：每次打开都清空，不自动恢复上次选择，方便分享给别人用）
+function restoreState() {
+  try { localStorage.removeItem('boardState'); } catch(e) {}
+}
+
+// 分享链接
+function saveShare() {
+  var url = $('shareUrl').value.replace(/^\s+|\s+$/g, '');
+  if (!url) { showToast('请输入网址'); return; }
+  try { localStorage.setItem('itineraryShareUrl', url); } catch(e) {}
+  $('savedUrlLink').href = url;
+  $('savedUrlLink').innerHTML = url;
+  $('savedUrl').className = 'saved-url show';
+  showToast('✅ 链接已保存');
+}
+
+// 页面加载
+window.onload = function() {
+  restoreState();
+  var savedUrl = '';
+  try { savedUrl = localStorage.getItem('itineraryShareUrl') || ''; } catch(e) {}
+  if (savedUrl) {
+    $('shareUrl').value = savedUrl;
+    $('savedUrlLink').href = savedUrl;
+    $('savedUrlLink').innerHTML = savedUrl;
+    $('savedUrl').className = 'saved-url show';
+  }
+};
+</script>
+</body>
+</html>
